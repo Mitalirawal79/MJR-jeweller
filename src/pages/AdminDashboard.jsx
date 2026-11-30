@@ -27,6 +27,8 @@ export default function AdminDashboard({ onNavigateHome }) {
     products, 
     orders, 
     appointments, 
+    enquiries = [],
+    updateEnquiryStatus,
     settings, 
     saveProduct, 
     deleteProduct, 
@@ -38,7 +40,7 @@ export default function AdminDashboard({ onNavigateHome }) {
 
   const { user, login } = useAuth();
 
-  const [activeAdminTab, setActiveAdminTab] = useState('overview'); // 'overview', 'products', 'orders', 'appointments', 'cms'
+  const [activeAdminTab, setActiveAdminTab] = useState('overview'); // 'overview', 'products', 'orders', 'appointments', 'enquiries', 'cms'
   
   // Product Add/Edit Modal
   const [productModalOpen, setProductModalOpen] = useState(false);
@@ -177,6 +179,7 @@ export default function AdminDashboard({ onNavigateHome }) {
             { id: 'products', label: `Products Vault (${products.length})` },
             { id: 'orders', label: `Orders (${orders.length})` },
             { id: 'appointments', label: `Showroom Bookings (${appointments.length})` },
+            { id: 'enquiries', label: `Specialist Enquiries (${enquiries.length})` },
             { id: 'cms', label: 'CMS & Settings' }
           ].map(tab => (
             <button
@@ -197,7 +200,7 @@ export default function AdminDashboard({ onNavigateHome }) {
         {activeAdminTab === 'overview' && (
           <div className="space-y-8">
             {/* KPI Cards Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-4 sm:gap-6">
               <div className="bg-white p-6 border border-champagne/40 shadow-sm space-y-1">
                 <span className="text-[10px] uppercase tracking-wider text-mutedGrey block font-medium">Total Revenue</span>
                 <span className="font-sans text-xl sm:text-2xl font-bold text-charcoal">{formatPrice(totalRevenue)}</span>
@@ -217,9 +220,15 @@ export default function AdminDashboard({ onNavigateHome }) {
               </div>
 
               <div className="bg-white p-6 border border-champagne/40 shadow-sm space-y-1">
-                <span className="text-[10px] uppercase tracking-wider text-mutedGrey block font-medium">Salon Appointments</span>
+                <span className="text-[10px] uppercase tracking-wider text-mutedGrey block font-medium">Salon Bookings</span>
                 <span className="font-sans text-xl sm:text-2xl font-bold text-champagne-gold">{appointments.length}</span>
                 <span className="text-[10px] text-mutedGrey block">{pendingAppointments} pending review</span>
+              </div>
+
+              <div className="bg-white p-6 border border-champagne/40 shadow-sm space-y-1">
+                <span className="text-[10px] uppercase tracking-wider text-mutedGrey block font-medium">Specialist Enquiries</span>
+                <span className="font-sans text-xl sm:text-2xl font-bold text-charcoal">{enquiries.length}</span>
+                <span className="text-[10px] text-champagne-gold block">{enquiries.filter(e => e.status === 'New').length} new requests</span>
               </div>
             </div>
 
@@ -440,6 +449,97 @@ export default function AdminDashboard({ onNavigateHome }) {
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* TAB: SPECIALIST ENQUIRIES */}
+        {activeAdminTab === 'enquiries' && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="font-serif text-2xl text-charcoal">Patron Specialist Enquiries</h2>
+                <p className="text-xs text-mutedGrey">Direct requests submitted through the Contact Our Specialists concierge form.</p>
+              </div>
+              <span className="text-xs font-mono bg-white px-3 py-1.5 border border-champagne/40 text-charcoal">
+                Total Enquiries: <strong>{enquiries.length}</strong>
+              </span>
+            </div>
+
+            {enquiries.length === 0 ? (
+              <div className="bg-white p-12 text-center border border-champagne/40 space-y-3">
+                <Sparkles size={32} className="mx-auto text-champagne-gold" />
+                <h3 className="font-serif text-xl text-charcoal">No Enquiries Received Yet</h3>
+                <p className="text-xs text-mutedGrey max-w-sm mx-auto">
+                  When visitors submit the Contact Our Specialists form, their inquiries and budget specifications will appear here.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {enquiries.map(enq => (
+                  <div key={enq.id} className="bg-white p-6 border border-champagne/40 shadow-sm space-y-4">
+                    <div className="flex justify-between items-start pb-3 border-b border-champagne/30">
+                      <div>
+                        <span className="text-[10px] uppercase tracking-widest text-champagne-gold font-semibold block">
+                          Client Request
+                        </span>
+                        <h4 className="font-serif text-lg font-medium text-charcoal mt-0.5">{enq.name}</h4>
+                        <p className="text-xs text-mutedGrey">{enq.email} {enq.phone ? `• +91 ${enq.phone}` : ''}</p>
+                      </div>
+                      <span className={`text-[10px] uppercase tracking-wider px-2.5 py-0.5 font-medium ${
+                        enq.status === 'Resolved' 
+                          ? 'bg-green-100 text-green-800' 
+                          : enq.status === 'Contacted' 
+                          ? 'bg-blue-100 text-blue-800' 
+                          : 'bg-amber-100 text-amber-800'
+                      }`}>
+                        {enq.status}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5 text-xs text-charcoal-light">
+                      <div className="grid grid-cols-2 gap-2 p-2.5 bg-ivory border border-champagne/30">
+                        <div>
+                          <span className="text-[10px] text-mutedGrey uppercase tracking-wider block">Category:</span>
+                          <span className="font-medium text-charcoal">{enq.category || 'General Consultation'}</span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-mutedGrey uppercase tracking-wider block">Budget:</span>
+                          <span className="font-medium text-charcoal">{enq.budget || 'Not specified'}</span>
+                        </div>
+                      </div>
+
+                      {enq.message && (
+                        <div className="pt-2">
+                          <span className="text-[10px] text-mutedGrey uppercase tracking-wider block mb-1">Message:</span>
+                          <p className="text-xs text-charcoal bg-white p-3 border border-champagne/20 leading-relaxed italic">
+                            "{enq.message}"
+                          </p>
+                        </div>
+                      )}
+
+                      <p className="text-[10px] text-mutedGrey pt-1">
+                        Received on {formatLuxuryDate(enq.createdAt)}
+                      </p>
+                    </div>
+
+                    <div className="pt-3 border-t border-champagne/30 flex space-x-2">
+                      <button
+                        onClick={() => updateEnquiryStatus(enq.id, 'Contacted')}
+                        className="flex-1 py-1.5 bg-charcoal text-white text-[11px] uppercase tracking-wider hover:bg-champagne-gold transition-colors"
+                      >
+                        Mark Contacted
+                      </button>
+                      <button
+                        onClick={() => updateEnquiryStatus(enq.id, 'Resolved')}
+                        className="px-3 py-1.5 border border-champagne/60 text-[11px] text-charcoal hover:border-charcoal"
+                      >
+                        Mark Resolved
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

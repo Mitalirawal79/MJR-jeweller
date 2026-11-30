@@ -28,7 +28,8 @@ const STORAGE_KEYS = {
   NEWSLETTER: 'mjr_newsletter_db_v1',
   SETTINGS: 'mjr_settings_db_v1',
   USERS: 'mjr_users_db_v1',
-  REVIEWS: 'mjr_reviews_db_v1'
+  REVIEWS: 'mjr_reviews_db_v1',
+  ENQUIRIES: 'mjr_enquiries_db_v1'
 };
 
 // Seed initial state into localStorage if not already present
@@ -160,6 +161,34 @@ export function initLocalDatabase() {
 
   if (!localStorage.getItem(STORAGE_KEYS.REVIEWS)) {
     localStorage.setItem(STORAGE_KEYS.REVIEWS, JSON.stringify(TESTIMONIALS));
+  }
+
+  if (!localStorage.getItem(STORAGE_KEYS.ENQUIRIES)) {
+    const sampleEnquiries = [
+      {
+        id: 'enq-101',
+        name: 'Ananya Birla',
+        email: 'ananya.b@example.com',
+        phone: '+91 98200 44551',
+        category: 'Solitaire Diamond Vault',
+        budget: 'Above ₹10,00,000',
+        message: 'Looking for a rare D-Flawless 3 carat oval cut diamond ring for a bespoke engagement setting in platinum.',
+        status: 'New',
+        createdAt: new Date(Date.now() - 3600000 * 5).toISOString()
+      },
+      {
+        id: 'enq-102',
+        name: 'Meera Kapoor',
+        email: 'meera.k@example.com',
+        phone: '+91 98111 88290',
+        category: 'Cascading Diamond Necklaces',
+        budget: '₹5,00,000 – ₹10,00,000',
+        message: 'Interested in a customized choker necklace with emerald cut accents for an upcoming wedding reception.',
+        status: 'Responded',
+        createdAt: new Date(Date.now() - 86400000 * 2).toISOString()
+      }
+    ];
+    localStorage.setItem(STORAGE_KEYS.ENQUIRIES, JSON.stringify(sampleEnquiries));
   }
 }
 
@@ -328,6 +357,49 @@ export const db = {
       localStorage.setItem(STORAGE_KEYS.NEWSLETTER, JSON.stringify(list));
     }
     return { success: true };
+  },
+
+  // ENQUIRIES
+  async getEnquiries() {
+    if (isSupabaseConfigured) {
+      try {
+        const { data, error } = await supabase.from('enquiries').select('*').order('created_at', { ascending: false });
+        if (!error && data) return data;
+      } catch (e) {
+        console.warn('Supabase enquiry fetch fallback:', e);
+      }
+    }
+    const raw = localStorage.getItem(STORAGE_KEYS.ENQUIRIES);
+    return raw ? JSON.parse(raw) : [];
+  },
+
+  async createEnquiry(enquiry) {
+    if (isSupabaseConfigured) {
+      try {
+        const { data, error } = await supabase.from('enquiries').insert([enquiry]).select().single();
+        if (!error && data) return data;
+      } catch (e) {
+        console.warn('Supabase createEnquiry fallback:', e);
+      }
+    }
+    const enquiries = await this.getEnquiries();
+    const updated = [enquiry, ...enquiries];
+    localStorage.setItem(STORAGE_KEYS.ENQUIRIES, JSON.stringify(updated));
+    return enquiry;
+  },
+
+  async updateEnquiryStatus(enquiryId, status) {
+    if (isSupabaseConfigured) {
+      try {
+        await supabase.from('enquiries').update({ status }).eq('id', enquiryId);
+      } catch (e) {
+        console.warn('Supabase updateEnquiryStatus fallback:', e);
+      }
+    }
+    const enquiries = await this.getEnquiries();
+    const updated = enquiries.map(e => e.id === enquiryId ? { ...e, status } : e);
+    localStorage.setItem(STORAGE_KEYS.ENQUIRIES, JSON.stringify(updated));
+    return updated;
   }
 };
 
@@ -397,15 +469,29 @@ CREATE TABLE IF NOT EXISTS appointments (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
 );
 
+CREATE TABLE IF NOT EXISTS enquiries (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT,
+  category TEXT,
+  budget TEXT,
+  message TEXT,
+  status TEXT DEFAULT 'New',
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
+);
+
 -- Row Level Security (RLS)
 ALTER TABLE products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE appointments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE enquiries ENABLE ROW LEVEL SECURITY;
 
 -- Allow public read access to products
 CREATE POLICY "Public products are viewable by everyone" ON products FOR SELECT USING (true);
 
--- Allow public to create orders and appointments
+-- Allow public to create orders, appointments, and enquiries
 CREATE POLICY "Anyone can create orders" ON orders FOR INSERT WITH CHECK (true);
 CREATE POLICY "Anyone can book appointments" ON appointments FOR INSERT WITH CHECK (true);
+CREATE POLICY "Anyone can submit enquiries" ON enquiries FOR INSERT WITH CHECK (true);
 `;

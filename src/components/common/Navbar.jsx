@@ -15,7 +15,7 @@ import {
   ShieldAlert
 } from 'lucide-react';
 
-export default function Navbar({ currentRoute, setCurrentRoute, onSelectCategory }) {
+export default function Navbar({ currentRoute, setCurrentRoute, onSelectCategory, onOpenEnquiry }) {
   const { cart, wishlist, setIsCartOpen, setIsSearchOpen } = useStore();
   const { user, isAdmin } = useAuth();
   const [isScrolled, setIsScrolled] = useState(false);
@@ -161,6 +161,17 @@ export default function Navbar({ currentRoute, setCurrentRoute, onSelectCategory
                             <button onClick={() => navigateTo('education')} className="hover:text-champagne-gold transition-colors text-left w-full text-champagne-gold flex items-center space-x-1">
                               <Sparkles size={12} />
                               <span>The 4Cs Diamond Masterclass</span>
+                            </button>
+                          </li>
+                          <li>
+                            <button 
+                              onClick={() => {
+                                setCollectionsDropdownOpen(false);
+                                if (onOpenEnquiry) onOpenEnquiry();
+                              }} 
+                              className="hover:text-champagne-gold transition-colors text-left w-full text-charcoal flex items-center space-x-1 font-medium pt-1 border-t border-champagne/20"
+                            >
+                              <span>Contact Our Specialists →</span>
                             </button>
                           </li>
                         </ul>
@@ -387,6 +398,15 @@ export default function Navbar({ currentRoute, setCurrentRoute, onSelectCategory
                   className="block w-full text-left py-2 hover:text-champagne-gold border-b border-champagne/20"
                 >
                   Physical Showrooms
+                </button>
+                <button 
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    if (onOpenEnquiry) onOpenEnquiry();
+                  }}
+                  className="block w-full text-left py-2 text-champagne-gold hover:text-charcoal border-b border-champagne/20 font-medium"
+                >
+                  Contact Our Specialists
                 </button>
                 <button 
                   onClick={() => navigateTo(isAdmin ? 'admin' : 'account')}

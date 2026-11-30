@@ -35,15 +35,20 @@ export function StoreProvider({ children }) {
   // Quick View Modal
   const [quickViewProduct, setQuickViewProduct] = useState(null);
 
-  // Showroom Booking Modal
+  // Showroom Booking & Specialist Enquiry Modal
   const [bookingModalOpen, setBookingModalOpen] = useState(false);
+  const [bookingModalTab, setBookingModalTab] = useState('showroom'); // 'showroom' | 'enquiry'
   const [selectedShowroomForBooking, setSelectedShowroomForBooking] = useState(null);
+  const [enquiryPrefill, setEnquiryPrefill] = useState(null);
 
   // Orders
   const [orders, setOrders] = useState([]);
 
   // Showroom Appointments
   const [appointments, setAppointments] = useState([]);
+
+  // Customer General Enquiries
+  const [enquiries, setEnquiries] = useState([]);
 
   // CMS Settings (Announcement Bar, etc.)
   const [settings, setSettings] = useState({
@@ -68,16 +73,18 @@ export function StoreProvider({ children }) {
   useEffect(() => {
     async function loadData() {
       try {
-        const [prods, ords, apts, sett] = await Promise.all([
+        const [prods, ords, apts, sett, enqs] = await Promise.all([
           db.getProducts(),
           db.getOrders(),
           db.getAppointments(),
-          db.getSettings()
+          db.getSettings(),
+          db.getEnquiries()
         ]);
         if (prods && prods.length > 0) setProducts(prods);
         if (ords) setOrders(ords);
         if (apts) setAppointments(apts);
         if (sett) setSettings(sett);
+        if (enqs) setEnquiries(enqs);
       } catch (err) {
         console.error('Error loading initial data:', err);
       } finally {
@@ -209,6 +216,41 @@ export function StoreProvider({ children }) {
     showToast(`Appointment status updated to ${status}.`);
   };
 
+  // General Specialist Enquiry
+  const submitEnquiry = async (enquiryData) => {
+    const enquiryWithId = {
+      ...enquiryData,
+      id: 'enq_' + Date.now(),
+      status: 'New',
+      createdAt: new Date().toISOString()
+    };
+    const saved = await db.createEnquiry(enquiryWithId);
+    setEnquiries(prev => [saved, ...prev]);
+    showToast('Your enquiry has been transmitted. Our jewellery specialist will contact you shortly.');
+    return saved;
+  };
+
+  const updateEnquiryStatus = async (enquiryId, status) => {
+    const updated = await db.updateEnquiryStatus(enquiryId, status);
+    setEnquiries(updated);
+    showToast(`Enquiry status updated to ${status}.`);
+  };
+
+  // Open modal helpers
+  const openBookingModal = (showroom = null) => {
+    setSelectedShowroomForBooking(showroom);
+    setBookingModalTab('showroom');
+    setBookingModalOpen(true);
+  };
+
+  const openEnquiryModal = (prefill = null) => {
+    if (prefill) {
+      setEnquiryPrefill(prefill);
+    }
+    setBookingModalTab('enquiry');
+    setBookingModalOpen(true);
+  };
+
   // Update Settings
   const updateSettings = async (newSettings) => {
     const updated = await db.saveSettings(newSettings);
@@ -225,6 +267,7 @@ export function StoreProvider({ children }) {
       wishlist,
       orders,
       appointments,
+      enquiries,
       settings,
       cartTotals,
       toast,
@@ -240,8 +283,14 @@ export function StoreProvider({ children }) {
       setQuickViewProduct,
       bookingModalOpen,
       setBookingModalOpen,
+      bookingModalTab,
+      setBookingModalTab,
       selectedShowroomForBooking,
       setSelectedShowroomForBooking,
+      enquiryPrefill,
+      setEnquiryPrefill,
+      openBookingModal,
+      openEnquiryModal,
 
       // Actions
       addToCart,
@@ -257,6 +306,8 @@ export function StoreProvider({ children }) {
       updateOrderStatus,
       bookAppointment,
       updateAppointmentStatus,
+      submitEnquiry,
+      updateEnquiryStatus,
       updateSettings,
       showrooms: SHOWROOM_LOCATIONS,
       testimonials: TESTIMONIALS

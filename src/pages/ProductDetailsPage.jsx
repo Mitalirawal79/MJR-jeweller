@@ -28,8 +28,8 @@ export default function ProductDetailsPage({
     addToCart, 
     isInWishlist, 
     toggleWishlist, 
-    setBookingModalOpen,
-    setSelectedShowroomForBooking
+    openBookingModal,
+    openEnquiryModal
   } = useStore();
 
   const product = products.find(p => p.id === productId) || products[0];
@@ -63,8 +63,14 @@ export default function ProductDetailsPage({
   };
 
   const handleOpenBooking = () => {
-    setSelectedShowroomForBooking(null);
-    setBookingModalOpen(true);
+    openBookingModal();
+  };
+
+  const handleOpenEnquiry = () => {
+    openEnquiryModal({
+      category: product.subCategory || 'Diamond Rings & Solitaires',
+      message: `I would like to enquire about the ${product.name} (${product.carat}, ${product.metal}).`
+    });
   };
 
   return (
@@ -285,13 +291,23 @@ export default function ProductDetailsPage({
                 BUY NOW (INSTANT CHECKOUT)
               </button>
 
-              <button
-                onClick={handleOpenBooking}
-                className="w-full py-3 bg-white text-charcoal text-xs uppercase tracking-[0.2em] font-medium border border-charcoal/30 hover:border-charcoal transition-colors flex items-center justify-center space-x-2"
-              >
-                <Compass size={14} className="text-champagne-gold" />
-                <span>BOOK A PRIVATE SHOWROOM VIEWING</span>
-              </button>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  onClick={handleOpenBooking}
+                  className="w-full py-3 bg-white text-charcoal text-xs uppercase tracking-[0.16em] font-medium border border-charcoal/30 hover:border-charcoal transition-colors flex items-center justify-center space-x-1.5"
+                >
+                  <Compass size={14} className="text-champagne-gold" />
+                  <span>BOOK SHOWROOM</span>
+                </button>
+
+                <button
+                  onClick={handleOpenEnquiry}
+                  className="w-full py-3 bg-champagne-subtle text-charcoal text-xs uppercase tracking-[0.16em] font-medium border border-champagne-gold/50 hover:border-champagne-gold transition-colors flex items-center justify-center space-x-1.5"
+                >
+                  <Sparkles size={14} className="text-champagne-gold" />
+                  <span>CONTACT SPECIALISTS</span>
+                </button>
+              </div>
             </div>
 
             {/* Pincode Delivery Estimator */}

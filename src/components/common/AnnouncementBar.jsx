@@ -2,7 +2,7 @@ import React from 'react';
 import { useStore } from '../../context/StoreContext';
 import { ShieldCheck, Gift, Compass } from 'lucide-react';
 
-export default function AnnouncementBar({ onOpenShowroom }) {
+export default function AnnouncementBar({ onOpenShowroom, onOpenEnquiry }) {
   const { settings } = useStore();
 
   return (
@@ -21,7 +21,7 @@ export default function AnnouncementBar({ onOpenShowroom }) {
         </div>
 
         {/* Right perk */}
-        <div className="hidden lg:flex items-center space-x-4 text-[11px] text-ivory-200 uppercase tracking-widest">
+        <div className="hidden lg:flex items-center space-x-3 text-[11px] text-ivory-200 uppercase tracking-widest">
           <div className="flex items-center space-x-1.5">
             <ShieldCheck size={13} className="text-champagne-gold" />
             <span>GIA & IGI Certified</span>
@@ -32,7 +32,14 @@ export default function AnnouncementBar({ onOpenShowroom }) {
             className="hover:text-champagne-gold transition-colors flex items-center space-x-1 underline underline-offset-4 decoration-champagne-gold/60"
           >
             <Compass size={12} />
-            <span>Book Showroom</span>
+            <span>Showroom</span>
+          </button>
+          <span className="text-mutedGrey">|</span>
+          <button 
+            onClick={onOpenEnquiry}
+            className="hover:text-champagne-gold transition-colors flex items-center space-x-1 text-champagne-gold hover:underline"
+          >
+            <span>Specialist Enquiry</span>
           </button>
         </div>
 

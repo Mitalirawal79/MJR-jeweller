@@ -31,7 +31,7 @@ function MainLayout() {
   const [selectedProductId, setSelectedProductId] = useState(null);
   const [lastOrder, setLastOrder] = useState(null);
 
-  const { setBookingModalOpen, setSelectedShowroomForBooking, setIsCartOpen } = useStore();
+  const { openBookingModal, openEnquiryModal, setIsCartOpen } = useStore();
 
   const handleNavigate = (route, category = null) => {
     if (category) {
@@ -48,8 +48,7 @@ function MainLayout() {
   };
 
   const handleBookShowroom = (showroom = null) => {
-    setSelectedShowroomForBooking(showroom);
-    setBookingModalOpen(true);
+    openBookingModal(showroom);
   };
 
   const handleOrderSuccess = (order) => {
@@ -63,11 +62,15 @@ function MainLayout() {
       
       {/* Top Fixed Area */}
       <div>
-        <AnnouncementBar onOpenShowroom={() => handleBookShowroom()} />
+        <AnnouncementBar 
+          onOpenShowroom={() => openBookingModal()} 
+          onOpenEnquiry={() => openEnquiryModal()}
+        />
         <Navbar 
           currentRoute={currentRoute} 
           setCurrentRoute={setCurrentRoute}
           onSelectCategory={(cat) => handleNavigate('catalogue', cat)}
+          onOpenEnquiry={() => openEnquiryModal()}
         />
       </div>
 

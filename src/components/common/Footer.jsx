@@ -1,8 +1,10 @@
 import React from 'react';
 import Logo from './Logo';
+import { useStore } from '../../context/StoreContext';
 import { Instagram, Facebook, Compass, ShieldCheck, Mail, Phone, Clock } from 'lucide-react';
 
 export default function Footer({ onNavigate }) {
+  const { openEnquiryModal, openBookingModal } = useStore();
   return (
     <footer className="bg-charcoal-deep text-ivory border-t border-charcoal-light">
       
@@ -129,8 +131,13 @@ export default function Footer({ onNavigate }) {
                 </button>
               </li>
               <li>
-                <button onClick={() => onNavigate('showrooms')} className="hover:text-white transition-colors">
+                <button onClick={() => openBookingModal()} className="hover:text-white transition-colors">
                   Private Salon Appointments
+                </button>
+              </li>
+              <li>
+                <button onClick={() => openEnquiryModal()} className="text-champagne-gold hover:text-white transition-colors font-medium">
+                  Contact Our Specialists
                 </button>
               </li>
               <li>
